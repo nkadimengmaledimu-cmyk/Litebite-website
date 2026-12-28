@@ -46,8 +46,10 @@
 
 <script>
     // ----- CONFIGURATION -----
-    // IMPORTANT: This MUST match the ADMIN_SECRET you set on Render
-    const ADMIN_SECRET = "***REMOVED***";
+    // SECURITY: the admin secret is NEVER stored in this public file.
+    // It is prompted for once per browser session and kept in sessionStorage only.
+    // It must match the ADMIN_SECRET environment variable set on Render.
+    let ADMIN_SECRET = sessionStorage.getItem('lb_admin_secret') || '';
     const BOT_API_URL = "https://litebite-bot.onrender.com";
 
     // ----- Helper functions -----
@@ -137,14 +139,20 @@
     // Simple session: keep logged in for this browser session only
     function logout() {
         localStorage.removeItem('admin_allowed');
+        sessionStorage.removeItem('lb_admin_secret');
         location.reload();
     }
 
-    // Optional password prompt – you can remove this if you rely only on the secret URL
-    if (!localStorage.getItem('admin_allowed')) {
-        let pwd = prompt("Enter admin password:");
-        if (pwd === "***REMOVED***") {   // change this password
-            localStorage.setItem('admin_allowed', 'true');
+    // SECURITY: no hardcoded password in this public file. The bot's
+    // ADMIN_SECRET (set on Render) is prompted for once per session.
+    // NOTE: this page's obscurity (random filename) is not access control —
+    // anyone who finds the URL can view local orders. For real protection,
+    // move order data behind the bot API with authentication.
+    if (!ADMIN_SECRET) {
+        let entered = prompt("Enter the LiteBite admin secret (same as Render ADMIN_SECRET):");
+        if (entered) {
+            ADMIN_SECRET = entered.trim();
+            sessionStorage.setItem('lb_admin_secret', ADMIN_SECRET);
         } else {
             document.body.innerHTML = "<h2>Access Denied</h2>";
             throw new Error("Unauthorized");
